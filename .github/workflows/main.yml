@@ -1,0 +1,58 @@
+name: MIDAGRI Scraper (Final Pro)
+
+on:
+  schedule:
+    # 🕗 08:30 Perú (UTC-5) → 13:30 UTC
+    - cron: "30 13 * * *"
+
+  workflow_dispatch:
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+
+    #  logs en tiempo real
+    env:
+      PYTHONUNBUFFERED: "1"
+
+    steps:
+      # 1️⃣ Clonar repo
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # 2️⃣ Python
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      # 3️⃣ Instalar dependencias
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install requests pandas lxml
+
+      # 4️⃣ Ejecutar scraper (con reintento si falla)
+      - name: Run scraper (retry)
+        run: |
+          echo "🚀 Ejecutando scraper..."
+          python SISAP_Precios.py || (
+            echo "⚠ Primer intento falló, reintentando en 30s..."
+            sleep 30
+            python SISAP_Precios.py
+          )
+
+      # 5️⃣ Commit solo si hay cambios reales
+      - name: Commit & Push results
+        run: |
+          git config --global user.name "github-actions"
+          git config --global user.email "actions@github.com"
+
+          git add datos/*.csv || true
+
+          if git diff --cached --quiet; then
+            echo "✅ Sin cambios"
+          else
+            git commit -m "📊 update precios $(date +'%Y-%m-%d %H:%M:%S')"
+            git push
+          fi
