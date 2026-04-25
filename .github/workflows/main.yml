@@ -36,7 +36,7 @@ jobs:
       - name: Run scraper (retry)
         run: |
           echo "🚀 Ejecutando scraper..."
-          python SISAP_Precios.py || (
+          python SISAPUnifc.py || (
             echo "⚠ Primer intento falló, reintentando en 30s..."
             sleep 30
             python SISAP_Precios.py
